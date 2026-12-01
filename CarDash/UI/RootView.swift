@@ -1,17 +1,18 @@
 import SwiftUI
 
-/// Liquid Glass tab bar (Dashboard / Settings) with a live status accessory while connected.
-/// Turning the phone sideways while connected shows the full-screen cockpit.
+/// Liquid Glass tab bar (Dashboard / Trips / Settings) with a live status accessory while
+/// connected. Turning the phone sideways while connected shows the full-screen cockpit.
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var tab = RootView.launchTab
 
-    enum Tab: Hashable { case dashboard, settings }
+    enum Tab: Hashable { case dashboard, trips, settings }
 
-    /// `-tab settings` launch argument (screenshots on the simulator).
+    /// `-tab trips` / `-tab settings` launch argument (screenshots on the simulator).
     private static var launchTab: Tab {
         switch UserDefaults.standard.string(forKey: "tab") {
+        case "trips": .trips
         case "settings": .settings
         default: .dashboard
         }
@@ -25,13 +26,16 @@ struct RootView: View {
                 SwiftUI.Tab("Tableau de bord", systemImage: "gauge.with.dots.needle.67percent", value: Tab.dashboard) {
                     DashboardView()
                 }
+                SwiftUI.Tab("Trajets", systemImage: "road.lanes", value: Tab.trips) {
+                    TripsView()
+                }
                 SwiftUI.Tab("Réglages", systemImage: "gearshape", value: Tab.settings) {
                     SettingsView()
                 }
             }
             .tabBarMinimizeBehavior(.onScrollDown)
             .tabViewBottomAccessory(isEnabled: model.isConnected) {
-                LiveAccessory()
+                LiveAccessory { tab = .trips }
             }
         }
     }
@@ -41,6 +45,7 @@ struct RootView: View {
 private struct LiveAccessory: View {
     @Environment(AppModel.self) private var model
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+    let openTrips: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
@@ -55,8 +60,11 @@ private struct LiveAccessory: View {
             }
             Spacer()
             if let trip = model.recorder.current {
-                Label("\(Fmt.km(trip.distanceKm)) km · \(Fmt.duration(trip.durationS))", systemImage: "road.lanes")
-                    .font(.subheadline.monospacedDigit())
+                Button(action: openTrips) {
+                    Label("\(Fmt.km(trip.distanceKm)) km · \(Fmt.duration(trip.durationS))", systemImage: "road.lanes")
+                        .font(.subheadline.monospacedDigit())
+                }
+                .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, 16)
