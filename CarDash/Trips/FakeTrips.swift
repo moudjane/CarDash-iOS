@@ -15,9 +15,18 @@ enum FakeTrips {
                 let offset = Int.random(in: 0..<5000)
                 let pace = 1 + Int.random(in: 0..<3) // more or less stop-and-go
                 var acc = TripAccumulator(start: start)
+                // A wandering route from a random point around a city centre.
+                var lat = 48.80 + Double.random(in: 0...0.1)
+                var lon = 2.25 + Double.random(in: 0...0.2)
+                var heading = Double.random(in: 0..<(2 * .pi))
                 for s in 0...duration {
                     let f = DemoDrive.frame(offset + s * pace)
-                    acc.add(start.addingTimeInterval(Double(s)), DashValues.from(standard: f.standard, toyota: f.toyota))
+                    let v = DashValues.from(standard: f.standard, toyota: f.toyota)
+                    let metres = (v.speed ?? 0) / 3.6
+                    heading += Double.random(in: -0.08...0.08)
+                    lat += metres * cos(heading) / 111_000
+                    lon += metres * sin(heading) / (111_000 * cos(lat * .pi / 180))
+                    acc.add(start.addingTimeInterval(Double(s)), v, location: GeoPoint(lat: lat, lon: lon))
                 }
                 made.append((acc.current, acc.points))
             }

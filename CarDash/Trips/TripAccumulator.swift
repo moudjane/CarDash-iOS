@@ -8,8 +8,14 @@ struct TripPoint: Codable, Sendable, Identifiable {
     var soc: Double?
     var rpm: Double?
     var fuelRate: Double?  // L/h
+    var lat: Double?       // phone GPS, nil when unknown (and on trips recorded before GPS)
+    var lon: Double?
 
     var id: Double { t }
+    var location: GeoPoint? {
+        guard let lat, let lon else { return nil }
+        return GeoPoint(lat: lat, lon: lon)
+    }
     /// Moving with the petrol engine stopped.
     var isEV: Bool { (speed ?? 0) >= TripAccumulator.movingKmh && (rpm.map { $0 < TripAccumulator.engineOnRpm } ?? false) }
 }
@@ -92,7 +98,7 @@ struct TripAccumulator: Sendable {
         stats = TripStats(start: start, end: start)
     }
 
-    mutating func add(_ now: Date, _ v: DashValues) {
+    mutating func add(_ now: Date, _ v: DashValues, location: GeoPoint? = nil) {
         // A long gap (link hiccup) counts at most maxGapS: a frozen value is never stretched.
         let dt = hasFrame ? min(max(now.timeIntervalSince(lastFrame), 0), Self.maxGapS) : 0
         hasFrame = true
@@ -131,7 +137,8 @@ struct TripAccumulator: Sendable {
 
         let t = now.timeIntervalSince(start)
         if t - lastPointT >= pointEvery {
-            points.append(TripPoint(t: t, speed: v.speed, kw: v.kw, soc: v.soc, rpm: v.rpm, fuelRate: v.fuelRate))
+            points.append(TripPoint(t: t, speed: v.speed, kw: v.kw, soc: v.soc, rpm: v.rpm, fuelRate: v.fuelRate,
+                                    lat: location?.lat, lon: location?.lon))
             lastPointT = t
             if points.count > Self.maxPoints {
                 // Long trip: keep every other point and halve the sampling rate from now on.

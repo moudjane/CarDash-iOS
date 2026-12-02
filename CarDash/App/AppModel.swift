@@ -32,6 +32,8 @@ final class AppModel {
     private(set) var isScanning = false
 
     let recorder: TripRecorder
+    /// Phone GPS, followed during live sessions only, to draw the route of each trip.
+    let location = LocationTracker()
     private var session: Task<Void, Never>?
     private var adapterVoltage: Double?
 
@@ -103,6 +105,7 @@ final class AppModel {
                 UserDefaults.standard.set(id.uuidString, forKey: "lastDongleID")
                 UserDefaults.standard.set(name, forKey: "lastDongleName")
                 self.phase = .live
+                self.location.start()
                 UIApplication.shared.isIdleTimerDisabled = true
             }
             let poller = DashPoller(driver: d, standardPids: pids)
@@ -143,6 +146,7 @@ final class AppModel {
 
     private func sessionEnded() {
         recorder.finish()
+        location.stop()
         phase = .idle
         values = nil
         standardReadings = []
@@ -189,6 +193,6 @@ final class AppModel {
             kwHistory.append(v.kw ?? 0)
             if kwHistory.count > Self.historySize { kwHistory.removeFirst(kwHistory.count - Self.historySize) }
         }
-        if live { recorder.frame(v, at: now) }
+        if live { recorder.frame(v, at: now, location: location.currentCoordinate(at: now)) }
     }
 }

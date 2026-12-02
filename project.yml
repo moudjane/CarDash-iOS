@@ -25,8 +25,9 @@ targets:
         UISupportedInterfaceOrientations:
           [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSBluetoothAlwaysUsageDescription: "CarDash se connecte au dongle OBD2 Bluetooth pour lire les données de la voiture."
-        # Keeps the OBD session (and the trip recording) alive when the screen locks.
-        UIBackgroundModes: [bluetooth-central]
+        NSLocationWhenInUseUsageDescription: "CarDash enregistre le trajet suivi pendant la conduite pour le dessiner sur une carte. La position reste sur ton iPhone."
+        # Keep the OBD session, the trip recording and the route going when the screen locks.
+        UIBackgroundModes: [bluetooth-central, location]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.moudjane.toyotadash.ios

@@ -34,6 +34,24 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    LabeledContent("Localisation") {
+                        switch model.location.status {
+                        case .active: Text("Active").foregroundStyle(.green)
+                        case .denied: Text("Refusée").foregroundStyle(.orange)
+                        case .unavailable: Text("Pas de signal")
+                        case .notStarted: Text("Pendant la conduite")
+                        }
+                    }
+                    if model.location.status == .denied, let url = URL(string: UIApplication.openSettingsURLString) {
+                        Link("Autoriser dans Réglages", destination: url)
+                    }
+                } header: {
+                    Text("Carte des trajets")
+                } footer: {
+                    Text("La position du téléphone est suivie seulement quand le dongle est connecté, pour dessiner le trajet sur une carte. Elle reste sur ton iPhone.")
+                }
+
+                Section {
                     Toggle("Mode démo", isOn: Binding(get: { model.phase == .demo }, set: { _ in model.toggleDemo() }))
                         .disabled(model.phase == .live)
                 } footer: {

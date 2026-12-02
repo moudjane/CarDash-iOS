@@ -253,3 +253,36 @@ final class LockedBox<T>: @unchecked Sendable {
         set { lock.withLock { _value = newValue } }
     }
 }
+
+struct RouteTests {
+    func p(_ t: Double, speed: Double, rpm: Double, lat: Double? = 48.0) -> TripPoint {
+        TripPoint(t: t, speed: speed, rpm: rpm, lat: lat, lon: lat.map { _ in 2.0 + t / 1000 })
+    }
+
+    @Test func positionsAreRecordedInThePoints() {
+        var acc = TripAccumulator(start: Date(timeIntervalSince1970: 0))
+        acc.add(Date(timeIntervalSince1970: 0), DashValues(speed: 50), location: GeoPoint(lat: 48.85, lon: 2.35))
+        acc.add(Date(timeIntervalSince1970: 1), DashValues(speed: 50))
+        #expect(acc.points[0].location == GeoPoint(lat: 48.85, lon: 2.35))
+        #expect(acc.points[1].location == nil)
+    }
+
+    @Test func routeIsSplitByDrivingModeWithoutGaps() {
+        let pts = [p(0, speed: 30, rpm: 0), p(1, speed: 30, rpm: 0),      // EV
+                   p(2, speed: 50, rpm: 1500), p(3, speed: 50, rpm: 1500), // petrol
+                   p(4, speed: 0, rpm: 0),                                  // stopped: stays petrol
+                   p(5, speed: 20, rpm: 0, lat: nil)]                       // no GPS: skipped
+        let segs = TripRoute.segments(pts)
+        #expect(segs.map(\.electric) == [true, false])
+        #expect(segs[0].points.last == segs[1].points.first) // shared boundary point
+        #expect(segs[1].points.count == 3) // shared boundary point 2, point 3, and the stop at 4
+    }
+
+    @Test func tripsRecordedBeforeGPSStillDecode() throws {
+        let old = #"[{"t":0,"speed":42,"kw":1.5,"soc":60,"rpm":0,"fuelRate":0}]"#
+        let points = try JSONDecoder().decode([TripPoint].self, from: Data(old.utf8))
+        #expect(points[0].speed == 42)
+        #expect(points[0].location == nil)
+        #expect(!TripRoute.hasRoute(points))
+    }
+}

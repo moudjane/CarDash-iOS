@@ -9,12 +9,14 @@ struct TripDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var points: [TripPoint] = []
     @State private var confirmDelete = false
+    @State private var showMap = false
 
     var body: some View {
         let s = trip.stats
         ScrollView {
             GlassEffectContainer(spacing: 14) {
                 VStack(spacing: 14) {
+                    if TripRoute.hasRoute(points) { routeCard(s) }
                     kpis(s)
                     GlassCard { timeSplit(s) }
                     if points.count >= 2 {
@@ -37,6 +39,9 @@ struct TripDetailView: View {
                 Button("Supprimer", systemImage: "trash", role: .destructive) { confirmDelete = true }
             }
         }
+        .fullScreenCover(isPresented: $showMap) {
+            RouteMapSheet(points: points, title: "\(Fmt.dayTitle(s.start)) · \(Fmt.time(s.start))")
+        }
         .confirmationDialog("Supprimer ce trajet ?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Supprimer", role: .destructive) {
                 context.delete(trip)
@@ -51,6 +56,28 @@ struct TripDetailView: View {
     }
 
     // MARK: Sections
+
+    /// The route on a map; tap to open it full screen. The legend sits under the map so it
+    /// never hides a marker or the Apple Maps logo.
+    private func routeCard(_ s: TripStats) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button { showMap = true } label: {
+                RouteMapView(points: points, interactive: false)
+                    .frame(height: 240)
+                    .clipShape(.rect(cornerRadius: 28))
+                    .overlay(alignment: .topTrailing) {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                            .font(.subheadline.weight(.semibold))
+                            .padding(10)
+                            .glassEffect(.regular, in: .circle)
+                            .padding(12)
+                    }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Voir le trajet sur la carte")
+            RouteLegend()
+        }
+    }
 
     private func kpis(_ s: TripStats) -> some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {

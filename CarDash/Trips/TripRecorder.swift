@@ -25,13 +25,13 @@ final class TripRecorder {
 
     init(context: ModelContext) { self.context = context }
 
-    func frame(_ values: DashValues, at now: Date = .now) {
+    func frame(_ values: DashValues, at now: Date = .now, location: GeoPoint? = nil) {
         if let a = accumulator, now.timeIntervalSince(a.lastFrame) > Self.newTripGap { finish() }
         if accumulator == nil {
             accumulator = TripAccumulator(start: now)
             lastSave = now
         }
-        accumulator!.add(now, values)
+        accumulator!.add(now, values, location: location)
         if now.timeIntervalSince(lastPublish) >= 1 {
             lastPublish = now
             current = accumulator!.current
