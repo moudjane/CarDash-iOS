@@ -21,6 +21,9 @@ targets:
       path: CarDash/Info.plist
       properties:
         CFBundleDisplayName: CarDash
+        # XcodeGen would otherwise hardcode "1.0" / "1": read the versions set above.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
