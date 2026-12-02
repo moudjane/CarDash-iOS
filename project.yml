@@ -33,8 +33,22 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+  CarDashTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - CarDashTests
+    dependencies:
+      - target: CarDash
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   CarDash:
     build:
       targets:
         CarDash: all
+        CarDashTests: [test]
+    test:
+      targets:
+        - CarDashTests
