@@ -58,6 +58,8 @@ struct SettingsView: View {
                     Text("Une conduite simulée, pour voir le tableau de bord sans voiture. Elle n'est pas enregistrée dans les trajets.")
                 }
 
+                ServerSection()
+
                 Section("Véhicule") {
                     LabeledContent("Modèle", value: "Yaris III Hybride 100h")
                     LabeledContent("Réservoir", value: "\(Fmt.int(ToyotaPIDs.tankLitres)) L")
@@ -87,6 +89,58 @@ struct SettingsView: View {
                     try? context.save()
                 }
             }
+        }
+    }
+}
+
+/// Server address, API key and upload state.
+struct ServerSection: View {
+    @Environment(AppModel.self) private var model
+    @Query(filter: #Predicate<Trip> { $0.syncedAt == nil }) private var unsynced: [Trip]
+    @State private var testResult: String?
+    @State private var testing = false
+
+    var body: some View {
+        @Bindable var sync = model.sync
+        Section {
+            TextField("https://cardash.moudjane.dev/api", text: $sync.serverURL)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .onChange(of: sync.serverURL) { testResult = nil }
+            SecureField("Clé d'API", text: $sync.apiKey)
+                .onChange(of: sync.apiKey) { testResult = nil }
+            Button {
+                testing = true
+                Task {
+                    testResult = await sync.testConnection()
+                    testing = false
+                }
+            } label: {
+                LabeledContent("Tester la connexion") {
+                    if testing { ProgressView() } else if let testResult {
+                        Text(testResult).foregroundStyle(testResult == "Connecté" ? .green : .orange)
+                    }
+                }
+            }
+            .disabled(!sync.isConfigured || testing)
+            LabeledContent("Trajets à envoyer", value: "\(unsynced.count)")
+            LabeledContent("Dernier envoi") { statusText(sync.status) }
+            Button("Envoyer maintenant") { sync.syncPending() }
+                .disabled(!sync.isConfigured || unsynced.isEmpty)
+        } header: {
+            Text("Serveur")
+        } footer: {
+            Text("Les trajets sont envoyés à la fin de chaque trajet et à l'ouverture de l'app. La clé reste dans le trousseau de l'iPhone.")
+        }
+    }
+
+    @ViewBuilder private func statusText(_ status: TripSync.Status) -> some View {
+        switch status {
+        case .idle: Text("—")
+        case .sending(let left): Text("Envoi… (\(left))")
+        case .done(let date): Text(date.formatted(date: .omitted, time: .shortened)).foregroundStyle(.green)
+        case .failed(let message): Text(message).foregroundStyle(.orange)
         }
     }
 }
