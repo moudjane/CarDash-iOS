@@ -286,3 +286,28 @@ struct RouteTests {
         #expect(!TripRoute.hasRoute(points))
     }
 }
+
+struct SyncTests {
+    /// The JSON must match the server contract: long names, FUEL source in capitals, UTC dates.
+    @Test func payloadMatchesTheServerContract() throws {
+        var stats = TripStats(start: Date(timeIntervalSince1970: 1_796_285_520), end: Date(timeIntervalSince1970: 1_796_287_290))
+        stats.distanceKm = 18.4
+        stats.movingS = 1520
+        stats.fuelSource = .maf
+        stats.socStart = 55
+        let points = [TripPoint(t: 0, speed: 4, kw: 3.1, soc: 55, rpm: nil, fuelRate: nil, lat: nil, lon: nil)]
+        let data = try TripSync.encoder.encode(TripPayload(stats: stats, points: points))
+        let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+
+        #expect(json["startedAt"] as? String == "2026-12-03T08:12:00Z")
+        #expect(json["endedAt"] as? String == "2026-12-03T08:41:30Z")
+        #expect(json["distanceKm"] as? Double == 18.4)
+        #expect(json["movingSeconds"] as? Double == 1520)
+        #expect(json["fuelSource"] as? String == "MAF")
+        #expect(json["socStart"] as? Double == 55)
+        #expect(json["socEnd"] == nil) // nil is left out, read as null by the server
+        let point = try #require((json["points"] as? [[String: Any]])?.first)
+        #expect(point["speed"] as? Double == 4)
+        #expect(point["rpm"] == nil)
+    }
+}

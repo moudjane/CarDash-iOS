@@ -32,6 +32,8 @@ final class AppModel {
     private(set) var isScanning = false
 
     let recorder: TripRecorder
+    /// Uploads the trips to the CarDash server.
+    let sync: TripSync
     /// Phone GPS, followed during live sessions only, to draw the route of each trip.
     let location = LocationTracker()
     private var session: Task<Void, Never>?
@@ -40,7 +42,9 @@ final class AppModel {
     var isConnected: Bool { phase == .live || phase == .demo }
 
     init(context: ModelContext) {
-        recorder = TripRecorder(context: context)
+        let recorder = TripRecorder(context: context)
+        self.recorder = recorder
+        sync = TripSync(context: context) { [weak recorder] in recorder?.recordingID }
     }
 
     // MARK: Remembered dongle
@@ -146,6 +150,7 @@ final class AppModel {
 
     private func sessionEnded() {
         recorder.finish()
+        sync.syncPending()
         location.stop()
         phase = .idle
         values = nil

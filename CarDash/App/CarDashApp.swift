@@ -5,6 +5,7 @@ import SwiftUI
 struct CarDashApp: App {
     let container: ModelContainer
     @State private var model: AppModel
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         // Unit tests run inside the app: keep their trips in memory, never in the real store.
@@ -26,6 +27,9 @@ struct CarDashApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { model.sync.syncPending() }
         }
         .modelContainer(container)
     }

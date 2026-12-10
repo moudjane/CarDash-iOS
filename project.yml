@@ -28,7 +28,11 @@ targets:
         UISupportedInterfaceOrientations:
           [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSBluetoothAlwaysUsageDescription: "CarDash se connecte au dongle OBD2 Bluetooth pour lire les données de la voiture."
-        NSLocationWhenInUseUsageDescription: "CarDash enregistre le trajet suivi pendant la conduite pour le dessiner sur une carte. La position reste sur ton iPhone."
+        NSLocationWhenInUseUsageDescription: "CarDash enregistre le trajet suivi pendant la conduite pour le dessiner sur une carte. La position reste sur ton iPhone et ton serveur CarDash."
+        # Uploads to a server on the home network over plain HTTP (local IPs only; the VPS uses HTTPS).
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: "CarDash envoie tes trajets à ton serveur CarDash sur le réseau local."
         # Keep the OBD session, the trip recording and the route going when the screen locks.
         UIBackgroundModes: [bluetooth-central, location]
     settings:

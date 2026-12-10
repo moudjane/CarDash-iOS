@@ -30,6 +30,8 @@ final class Trip {
     var hvTempMax: Double?
     var ambient: Double?
     @Attribute(.externalStorage) var pointsData: Data
+    /// When the trip was last sent to the server; nil = to send (new or changed since).
+    var syncedAt: Date?
 
     init(id: UUID = UUID(), stats: TripStats, points: [TripPoint]) {
         self.id = id
@@ -52,6 +54,7 @@ final class Trip {
         kwhOut = s.kwhOut; kwhRegen = s.kwhRegen; maxKw = s.maxKw; maxRegenKw = s.maxRegenKw
         coolantMax = s.coolantMax; hvTempMax = s.hvTempMax; ambient = s.ambient
         pointsData = (try? JSONEncoder().encode(points)) ?? Data()
+        syncedAt = nil
     }
 
     var stats: TripStats {

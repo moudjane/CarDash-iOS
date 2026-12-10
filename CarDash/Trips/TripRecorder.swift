@@ -25,6 +25,9 @@ final class TripRecorder {
 
     init(context: ModelContext) { self.context = context }
 
+    /// Id of the trip in progress once autosaved, so it is not uploaded half done.
+    var recordingID: UUID? { saved?.id }
+
     func frame(_ values: DashValues, at now: Date = .now, location: GeoPoint? = nil) {
         if let a = accumulator, now.timeIntervalSince(a.lastFrame) > Self.newTripGap { finish() }
         if accumulator == nil {
